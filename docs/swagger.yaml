@@ -1,0 +1,421 @@
+basePath: /api/v1
+definitions:
+  commands.CreateProductCommand:
+    properties:
+      available_quantity:
+        minimum: 0
+        type: integer
+      brand_id:
+        type: integer
+      category_id:
+        description: Referencias obligatorias (validación de integridad referencial)
+        type: integer
+      condition:
+        description: Metadatos del producto
+        enum:
+        - new
+        - used
+        - refurbished
+        type: string
+      currency:
+        enum:
+        - ARS
+        - USD
+        - EUR
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      listing_type:
+        enum:
+        - free
+        - classic
+        - gold
+        - gold_special
+        type: string
+      original_price:
+        type: number
+      price:
+        description: Información comercial
+        type: number
+      seller_id:
+        type: integer
+      subtitle:
+        maxLength: 500
+        type: string
+      title:
+        description: Datos básicos del producto
+        maxLength: 200
+        minLength: 3
+        type: string
+    required:
+    - available_quantity
+    - category_id
+    - condition
+    - currency
+    - listing_type
+    - price
+    - seller_id
+    - title
+    type: object
+  commands.CreateProductResponse:
+    properties:
+      message:
+        type: string
+      product_id:
+        type: string
+      status:
+        type: string
+    type: object
+  wrappers.WrapperResponse-any:
+    properties:
+      data:
+        description: Response data (when Succeeded is true)
+      errors:
+        description: List of error messages (when Succeeded is false)
+        example:
+        - '[]'
+        items:
+          type: string
+        type: array
+      message:
+        description: Success or error message
+        example: Operation completed successfully
+        type: string
+      succeeded:
+        description: Success indicator
+        example: true
+        type: boolean
+    type: object
+  wrappers.WrapperResponse-commands_CreateProductResponse:
+    properties:
+      data:
+        allOf:
+        - $ref: '#/definitions/commands.CreateProductResponse'
+        description: Response data (when Succeeded is true)
+      errors:
+        description: List of error messages (when Succeeded is false)
+        example:
+        - '[]'
+        items:
+          type: string
+        type: array
+      message:
+        description: Success or error message
+        example: Operation completed successfully
+        type: string
+      succeeded:
+        description: Success indicator
+        example: true
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API migrated from .NET Clean Architecture to Go for Detail of Products
+  title: TechnicalTestAPI
+  version: "1.0"
+paths:
+  /brands:
+    get:
+      consumes:
+      - application/json
+      description: Obtiene una lista de marcas con filtros opcionales
+      parameters:
+      - description: Búsqueda por nombre de marca
+        in: query
+        name: search
+        type: string
+      - description: Filtrar solo marcas populares
+        in: query
+        name: popular
+        type: boolean
+      - default: 1
+        description: Número de página
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Elementos por página (máx 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Listar marcas
+      tags:
+      - Brands
+  /brands/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Obtiene todos los detalles de una marca incluyendo categorías y
+        rangos de precios
+      parameters:
+      - description: ID de la marca
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Obtener detalles de marca
+      tags:
+      - Brands
+  /categories:
+    get:
+      consumes:
+      - application/json
+      description: Obtiene una lista de categorías, opcionalmente filtrada por categoría
+        padre o nivel
+      parameters:
+      - description: ID de la categoría padre (para obtener subcategorías)
+        in: query
+        name: parent_id
+        type: integer
+      - description: Nivel de categorías a obtener (0=raíz, 1=nivel1, etc.)
+        in: query
+        name: level
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Listar categorías
+      tags:
+      - Categories
+  /categories/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Obtiene todos los detalles de una categoría incluyendo subcategorías,
+        breadcrumbs y marcas populares
+      parameters:
+      - description: ID de la categoría
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Obtener detalles de categoría
+      tags:
+      - Categories
+  /products:
+    get:
+      consumes:
+      - application/json
+      description: Obtiene una lista de productos con soporte para filtros y paginación
+      parameters:
+      - description: Texto de búsqueda en título y descripción
+        in: query
+        name: search
+        type: string
+      - description: Filtrar por categoría
+        in: query
+        name: category_id
+        type: integer
+      - description: Filtrar por marca
+        in: query
+        name: brand_id
+        type: integer
+      - description: Filtrar por vendedor
+        in: query
+        name: seller_id
+        type: integer
+      - description: Precio mínimo
+        in: query
+        name: min_price
+        type: number
+      - description: Precio máximo
+        in: query
+        name: max_price
+        type: number
+      - description: Ordenamiento
+        enum:
+        - price_asc
+        - price_desc
+        - name_asc
+        - name_desc
+        - newest
+        - rating
+        - sold
+        in: query
+        name: sort_by
+        type: string
+      - default: 1
+        description: Número de página
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Elementos por página (máx 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Listar productos
+      tags:
+      - Products
+    post:
+      consumes:
+      - application/json
+      description: Crea un nuevo producto con validaciones de integridad referencial
+        usando CQRS Command Side
+      parameters:
+      - description: Datos del producto a crear
+        in: body
+        name: product
+        required: true
+        schema:
+          $ref: '#/definitions/commands.CreateProductCommand'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Producto creado exitosamente
+          schema:
+            $ref: '#/definitions/wrappers.WrapperResponse-commands_CreateProductResponse'
+        "400":
+          description: Errores de validación de entrada
+          schema:
+            $ref: '#/definitions/wrappers.WrapperResponse-any'
+        "422":
+          description: Errores de validación de negocio (categoría/marca no existe)
+          schema:
+            $ref: '#/definitions/wrappers.WrapperResponse-any'
+        "500":
+          description: Error interno del servidor
+          schema:
+            $ref: '#/definitions/wrappers.WrapperResponse-any'
+      summary: Crear producto
+      tags:
+      - Products
+  /products/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Obtiene todos los detalles de un producto incluyendo imágenes,
+        atributos, shipping, etc.
+      parameters:
+      - description: 'ID del producto (ej: MLU123456789)'
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Obtener detalles de producto
+      tags:
+      - Products
+swagger: "2.0"
